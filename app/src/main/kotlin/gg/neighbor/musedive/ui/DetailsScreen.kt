@@ -81,8 +81,7 @@ fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onS
             item {
                 PageTop(stringResource(R.string.details_title), onBack)
                 LanguagePicker()
-                VoicePicker()
-                SectionHeading("03", stringResource(R.string.details_link))
+                SectionHeading("02", stringResource(R.string.details_link))
                 Module {
                     Text(stringResource(if (policy.paused) R.string.link_paused else Notifications.linkText(link)),
                         style = MuseType.headline)
@@ -98,7 +97,7 @@ fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onS
                     }
                     Toggle(stringResource(R.string.home_pause), policy.paused, app.prefs::setPaused)
                 }
-                SectionHeading("04", stringResource(R.string.details_setup))
+                SectionHeading("03", stringResource(R.string.details_setup))
                 Module {
                     SetupLamp(R.string.setup_accessibility, setup.accessibility)
                     SetupLamp(R.string.setup_mic, setup.microphone)
@@ -110,13 +109,13 @@ fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onS
                     if (setup.paired) Key(stringResource(R.string.details_forget), { confirm = true })
                 }
                 if (hasTurn) {
-                    SectionHeading("05", stringResource(R.string.details_last_turn))
+                    SectionHeading("04", stringResource(R.string.details_last_turn))
                     Module {
                         if (heard.isNotBlank()) Text(stringResource(R.string.home_you, heard))
                         if (reply.isNotBlank()) Text(stringResource(R.string.home_muse, reply))
                     }
                 }
-                SectionHeading(if (hasTurn) "06" else "05", stringResource(R.string.details_commands))
+                SectionHeading(if (hasTurn) "05" else "04", stringResource(R.string.details_commands))
                 if (trace.isEmpty()) Text(stringResource(R.string.details_no_commands), style = MuseType.note)
             }
             items(trace) { entry ->
@@ -127,7 +126,7 @@ fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onS
                 )
             }
             item {
-                SectionHeading(if (hasTurn) "07" else "06", stringResource(R.string.details_blocked))
+                SectionHeading(if (hasTurn) "06" else "05", stringResource(R.string.details_blocked))
                 Text(stringResource(R.string.details_blocked_body), style = MuseType.note)
             }
             items(apps, key = { it.packageName + "/" + it.label }) { launcher ->

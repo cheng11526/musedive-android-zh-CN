@@ -7,7 +7,4 @@
     <string name="language_english" translatable="false">English</string>
     <string name="language_japanese" translatable="false">日本語</string>
     <string name="language_chinese" translatable="false">简体中文</string>
-    <string name="details_voice">Reply voice</string>
-    <string name="voice_dad">Deep male</string>
-    <string name="voice_system">System default</string>
 </resources>

@@ -5,7 +5,4 @@
     <string name="details_confirm_forget">ペアリングを消しますか？ 次に接続するときは、もう一度ペアリングが必要です。</string>
     <string name="details_keep">ペアリングを残す</string>
     <string name="language_chinese" translatable="false">简体中文</string>
-    <string name="details_voice">読み上げ音声</string>
-    <string name="voice_dad">低い男性の声</string>
-    <string name="voice_system">システム標準</string>
 </resources>

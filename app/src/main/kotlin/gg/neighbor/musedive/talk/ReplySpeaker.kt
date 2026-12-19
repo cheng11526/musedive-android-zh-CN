@@ -9,7 +9,6 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
 import gg.neighbor.musedive.core.cue.FinishNotice
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
@@ -47,7 +46,7 @@ class ReplySpeaker(private val context: Context) {
             _speaking.value = true
             audio.requestAudioFocus(focus)
         }
-        applyVoice(text)
+        tts.language = if (JAPANESE.containsMatchIn(text)) Locale.JAPANESE else Locale.getDefault()
         tts.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).build())
         tts.speak(text, TextToSpeech.QUEUE_ADD, null, "reply-${System.nanoTime()}")
     }
@@ -63,49 +62,6 @@ class ReplySpeaker(private val context: Context) {
         tts.shutdown()
     }
 
-    /**
-     * Picks the voice for this reply. The phone's default is usually a female voice, so unless
-     * the owner chose the system default, look for a male voice in the reply's language and
-     * lower the pitch a little for a deep, steady middle-aged tone. If the engine has no male
-     * voice in that language, any voice in it is used with the pitch lowered further.
-     */
-    private fun applyVoice(text: String) {
-        val locale = when {
-            KANA.containsMatchIn(text) -> Locale.JAPANESE
-            HAN.containsMatchIn(text) -> Locale.SIMPLIFIED_CHINESE
-            else -> Locale.getDefault()
-        }
-        runCatching { tts.language = locale }
-        if (!VoiceChoice.dadVoice(context)) {
-            runCatching { tts.defaultVoice?.let { tts.voice = it } }
-            runCatching { tts.setPitch(1.0f); tts.setSpeechRate(1.0f) }
-            return
-        }
-        val candidates = runCatching { tts.voices.orEmpty() }.getOrDefault(emptySet())
-            .filter { it.locale?.language == locale.language }
-        val male = candidates.filter { genderScore(it) > 0 }
-            .maxWithOrNull(compareBy({ genderScore(it) }, { !it.isNetworkConnectionRequired }, { it.quality }))
-        val chosen = male ?: candidates
-            .maxWithOrNull(compareBy({ genderScore(it) }, { !it.isNetworkConnectionRequired }, { it.quality }))
-        if (chosen != null) runCatching { tts.voice = chosen }
-        // A real male voice only needs a touch lower; a female fallback needs more.
-        runCatching {
-            tts.setPitch(if (male != null) 0.85f else 0.75f)
-            tts.setSpeechRate(0.94f)
-        }
-    }
-
-    /** Positive when the voice's name/features say male, negative when they say female. */
-    private fun genderScore(voice: Voice): Int {
-        val haystack = (voice.name + " " + voice.features.joinToString(" ")).lowercase()
-        // Female first: "female" contains "male" and "woman" contains "man".
-        return when {
-            FEMALE_HINTS.any { it in haystack } -> -2
-            MALE_HINTS.any { it in haystack } -> 2
-            else -> 0
-        }
-    }
-
     private fun finished() {
         if (pending.decrementAndGet() <= 0) {
             pending.set(0)
@@ -119,21 +75,7 @@ class ReplySpeaker(private val context: Context) {
     }
 
     private companion object {
-        /** Kana: the reply is Japanese whatever the phone's language. */
-        val KANA = Regex("[\\u3040-\\u30ff]")
-
-        /** Han characters without kana: read as Chinese, not Japanese. */
-        val HAN = Regex("[\\u4e00-\\u9fff]")
-
-        // Engines expose no gender API, so go by name: explicit markers plus the well-known
-        // male/female voice names used by Google, Microsoft, iFlytek and vendor engines.
-        val MALE_HINTS = listOf(
-            "male", "man", "男", "xiaofeng", "xiaogang", "xiaoming", "yunyang", "yunxi",
-            "yunjian", "yunye", "yunfeng", "yunhao", "yunze", "kangkang", "dawei",
-        )
-        val FEMALE_HINTS = listOf(
-            "female", "woman", "女", "xiaoxiao", "xiaoyi", "xiaobei", "xiaoni", "xiaoyan",
-            "xiaomei", "yunxia", "huihui", "yaoyao", "tingting",
-        )
+        /** Kana or kanji: the reply is Japanese whatever the phone's language. */
+        val JAPANESE = Regex("[\\u3040-\\u30ff\\u4e00-\\u9fff]")
     }
 }
